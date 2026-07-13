@@ -1,0 +1,40 @@
+// Prisma schema for the Contact Book app
+// Database: Neon (Serverless PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Neon's pooled connection is recommended for serverless/Vercel deployments.
+  // If you want to run migrations, Prisma will use DATABASE_URL directly;
+  // for production runtime with pgbouncer pooling, keep the pooled URL in DATABASE_URL.
+}
+
+model Contact {
+  id          String     @id @default(uuid())
+  name        String
+  phoneNumber String     @map("phone_number")
+  email       String?
+  notes       String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  callNotes   CallNote[]
+
+  @@map("contacts")
+}
+
+model CallNote {
+  id        String   @id @default(uuid())
+  contactId String   @map("contact_id")
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status    String   @default("follow_up") // "follow_up" | "no_response"
+  remark    String? // only required when status is "follow_up"
+  source    String   @default("typed") // "typed" | "voice"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("call_notes")
+  @@index([contactId])
+}
